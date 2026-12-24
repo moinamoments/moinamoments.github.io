@@ -1,7 +1,7 @@
 # MOINA – Golden Moments · Website
 
 Statische Marketing-Website für den mobilen Verkaufsanhänger **MOINA – Golden Moments**
-(Crêpes, Mutzen, Churros, Kaffee, Tee, Kaltgetränke). Eröffnung **in Kürze**.
+(Crêpes, Churros, Kaffee, Kakao; Mutzen nur beim Catering). Im Betrieb seit 26.09.2026.
 
 Kein Build-Prozess, keine Abhängigkeiten – reines HTML, CSS und JavaScript.
 Direkt über GitHub Pages hostbar.
@@ -24,7 +24,7 @@ datenschutz.html      Datenschutzerklärung – Platzhalter, muss geprüft werde
 assets/css/style.css  Gesamtes Design
 assets/js/menu-data.js  ► SPEISEKARTE – hier die Menüitems pflegen
 assets/js/termine-data.js ► TERMINE – hier Markt- und Festtermine eintragen
-assets/js/main.js       Navigation, Galerie, Formular + Konfiguration
+assets/js/main.js       Navigation, Galerie, Karte, Termine, strukturierte Daten
 assets/img/           Web-optimierte Bilder
 quellbilder/          Original-Fotos (für die Website nicht nötig)
 .nojekyll             Nötig, damit GitHub Pages die Dateien 1:1 ausliefert
@@ -36,8 +36,9 @@ quellbilder/          Original-Fotos (für die Website nicht nötig)
 
 Nichts Zwingendes mehr. Laufend zu pflegen sind nur die Termine (siehe unten).
 
-Die Speisekarte ist vollständig: 30 Positionen mit Preisen (Stand: August 2026).
-Preisspanne 0,70 € bis 9,00 €, hinterlegt als `priceRange` im JSON-LD.
+Die Speisekarte steht in `assets/js/menu-data.js` (Stand: Dezember 2026, alle Positionen mit Preis).
+Die Preisspanne (2,50 € bis 7,50 €) ist als `priceRange` im JSON-LD in `index.html` hinterlegt
+und wird bei Preisänderungen von Hand nachgezogen.
 
 Kontaktdaten, Impressum und Datenschutzerklärung sind vollständig ausgefüllt
 (Mehmet Gelgel, Kiel, `info@moinamoments.de`, Kleinunternehmer nach § 19 UStG).
@@ -61,11 +62,31 @@ Alle Markt- und Festtermine stehen in `assets/js/termine-data.js`. Es gibt zwei 
   `ab: "JJJJ-MM-TT"` (erster Termin), `endet: "JJJJ-MM-TT"` (letzter Termin),
   `ausser: ["2026-12-26"]` (einzelne Ausfälle, z. B. Feiertage oder Urlaub)
 * Uhrzeiten in Kieler Zeit, Sommer- und Winterzeit werden automatisch berücksichtigt
-* Die Karte zeigt „Heute“/„Morgen“ bzw. „Jeden Samstag“ und verlinkt den Ort auf Google Maps
+* Die Karte zeigt „Heute“/„Morgen“ bzw. „Samstags“ und verlinkt den Ort auf Google Maps
 * Vergangene Termine verschwinden von selbst, sobald ihre Endzeit vorbei ist
 * Ist kein Termin eingetragen, erscheint der Platzhalter „Nächster Termin folgt“
 * Für Google: Einzeltermine und die nächsten vier Termine je regelmäßigem Eintrag als `Event`
 * Optional: `hinweis: "..."` für eine zusätzliche Zeile, `ankuendigung: true` für den Hinweis im Startbereich
+
+**Pause (`TERMINPAUSE`):** Am Ende von `termine-data.js` steht die Konstante `TERMINPAUSE`:
+
+```js
+const TERMINPAUSE = {
+  bis: "2027-01-02",          // JJJJ-MM-TT, einschließlich
+  titel: "Weihnachtspause",
+  text: "Unseren nächsten Markttermin geben wir hier bekannt."
+};
+```
+
+* Bis einschließlich `bis` (Kieler Datum) sind **alle regelmäßigen Termine** („jeden …“) ausgeblendet:
+  keine Karte, keine Ankündigung im Startbereich, keine Event-Daten für Google. Stattdessen zeigt die
+  Terminkarte `titel` und `text`. Einzeltermine (`datum: …`) bleiben sichtbar.
+* Am Tag nach `bis` endet die Pause von selbst, und der nächste Samstag erscheint wieder.
+  Vorher prüfen, ob der Markt dann wirklich stattfindet, sonst `bis` verlängern.
+* Abschalten: die Konstante löschen.
+* **Findet ein Termin während der Pause doch statt:** `bis` vorziehen **und** das Datum aus `ausser`
+  des regelmäßigen Termins streichen. Beides gemeinsam anpassen, sonst bleibt der Termin ausgeblendet
+  (die Daten stehen derzeit doppelt: `ausser` und `bis`).
 
 **Fester Text:** Der Samstagsmarkt steht außerdem fest in der Meta-Beschreibung
 (`<head>` von `index.html`) und im Footer. Falls der Markt endet, dort mit ändern.
@@ -79,7 +100,7 @@ Alles steckt in `assets/js/menu-data.js`. Ein Eintrag sieht so aus:
 ```
 
 * `price` weglassen → es erscheint ein „—“ als Platzhalter
-* `tag` ist optional (z. B. „Neu“, „Vegan“, „Saison“)
+* `tag` ist optional (z. B. „Beliebt“, „Klassiker“, „Saison“). Keine Tags „Vegan“/„Vegetarisch“ ohne Beleg
 * Neue Kategorie = neuer Block mit `id`, `label` und `items` – der Reiter erscheint automatisch
 
 ---
@@ -217,14 +238,15 @@ Zwei Ebenen, damit `menu-data.js` die einzige Pflegestelle für die Karte bleibt
 
 **Statisch in `index.html`** – ein `@graph` mit `FoodEstablishment` und `WebSite`:
 Name, Beschreibung, Telefon, E-Mail, Logo, Bilder, Gründer, Adresse auf Ortsebene
-(bewusst ohne Straße), `areaServed` als `City` Kiel plus `GeoCircle` mit 30 km Radius
+(bewusst ohne Straße), `areaServed` als `City` Kiel plus `State` Schleswig-Holstein und Hamburg
 und ein `contactPoint` mit der telefonischen Erreichbarkeit.
 
 **Dynamisch aus `assets/js/main.js`** – `initMenuSchema()` baut aus `MENU` ein
 `Menu`-Objekt mit allen Kategorien und Gerichten und hängt es als zweiten
 JSON-LD-Block an. Preise werden nur ausgegeben, wenn in `menu-data.js` welche
-stehen; `—` und leere Werte werden übersprungen. Die Tags „Vegan“ und
-„Vegetarisch“ werden automatisch zu `suitableForDiet`.
+stehen; `—` und leere Werte werden übersprungen. Diät-Tags („Vegan“,
+„Vegetarisch“) sind bewusst abgeschaltet (`DIETS` in `main.js` leer), bis
+Rezeptur, Lab und Frittieröl belegt sind.
 
 Sobald du die Preise einträgst, erscheinen sie also ohne weiteres Zutun in den
 strukturierten Daten.

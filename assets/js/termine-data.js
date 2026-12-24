@@ -40,6 +40,18 @@ const TERMINE = [
     titel: "Markt am Exerzierplatz",
     ort: "Exerzierplatz",
     stadt: "Kiel",
-    ankuendigung: true
+    ankuendigung: true,
+    ausser: ["2026-12-26", "2027-01-02"]
   }
 ];
+
+/* PAUSE: bis einschließlich "bis" (JJJJ-MM-TT) werden regelmäßige Termine
+   ("jeden …") ausgeblendet und stattdessen der Text gezeigt. Danach läuft
+   alles automatisch wieder normal. Zum Abschalten die Konstante löschen.
+   Findet ein Termin in der Pause doch statt: "bis" vorziehen UND das Datum
+   aus "ausser" (oben) streichen, sonst erscheint er weiter nicht. */
+const TERMINPAUSE = {
+  bis: "2027-01-02",
+  titel: "Weihnachtspause",
+  text: "Unseren nächsten Markttermin geben wir hier bekannt."
+};

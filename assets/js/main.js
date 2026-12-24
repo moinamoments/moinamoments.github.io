@@ -197,11 +197,10 @@ function parsePrice(value) {
   return match ? Number(match[0]).toFixed(2) : null;
 }
 
-// Tags aus menu-data.js auf schema.org-Diaeten abbilden
-const DIETS = {
-  "vegan": "https://schema.org/VeganDiet",
-  "vegetarisch": "https://schema.org/VegetarianDiet"
-};
+// Tags aus menu-data.js auf schema.org-Diaeten abbilden.
+// Bewusst leer: Keine Vegan-/Vegetarisch-Angaben ohne Beleg (Rezeptur, Lab,
+// Frittieroel). Erst eintragen, wenn belegt.
+const DIETS = {};
 
 function buildMenuItem(item) {
   const node = { "@type": "MenuItem", name: item.name };
@@ -260,7 +259,9 @@ function initMenuSchema() {
 /* --- Termine aus termine-data.js ------------------------------------------
    Zeigt nur kommende Termine (Endzeit noch nicht erreicht), sortiert nach
    Datum, und haengt sie als Event-Daten fuer Google an. Gibt es keinen
-   kommenden Termin, bleibt der Platzhalter aus dem HTML stehen.
+   kommenden Termin, bleibt der Platzhalter aus dem HTML stehen. Waehrend
+   einer TERMINPAUSE (termine-data.js) ersetzt eine Pausenkarte den
+   Platzhalter, regelmaessige Termine und ihre Event-Daten entfallen.
    ------------------------------------------------------------------------- */
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const WOCHENTAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -319,15 +320,32 @@ function initTermine() {
     datum === kielHeute ? "Heute" : datum === morgen ? "Morgen" : WOCHENTAGE[wochentagVon(datum)];
   const nachZeit = (a, b) => new Date(isoKiel(a.datum, a.von)) - new Date(isoKiel(b.datum, b.von));
 
+  // Pause: bis einschliesslich TERMINPAUSE.bis (Kieler Datum) wird statt der
+  // regelmaessigen Termine eine Pausenkarte gezeigt.
+  const pause = typeof TERMINPAUSE !== "undefined" && TERMINPAUSE && kielHeute <= TERMINPAUSE.bis
+    ? TERMINPAUSE : null;
+  const pauseKarte = pause ? `
+      <article class="date-card date-card--placeholder">
+        <div class="date-card__day"><b>—</b><span>Pause</span></div>
+        <div>
+          <h3>${escapeHtml(pause.titel)}</h3>
+          <p>${escapeHtml(pause.text)}</p>
+        </div>
+      </article>` : "";
+
   // Je Eintrag die kommenden Termine (Endzeit noch nicht erreicht);
   // regelmaessige Eintraege liefern mehrere, Einzeltermine hoechstens einen.
   const reihen = TERMINE
+    .filter((t) => !(pause && t.jeden))
     .filter((t) => t.von && t.bis && (t.datum || t.jeden))
     .map((t) => (t.jeden ? naechsteTermine(t, kielHeute, 5) : [t])
       .filter((x) => x.datum && new Date(isoKiel(x.datum, x.bis)) > now))
     .filter((reihe) => reihe.length);
 
-  if (!reihen.length) return;
+  if (!reihen.length) {
+    if (pause) list.innerHTML = pauseKarte;
+    return;
+  }
 
   // Karten und Ankuendigung zeigen je Eintrag nur den naechsten Termin
   const naechste = reihen.map((reihe) => reihe[0]).sort(nachZeit);
@@ -336,7 +354,10 @@ function initTermine() {
   const wannText = (t, mitDatum) => {
     const tag = tagLabel(t.datum);
     const nah = tag === "Heute" || tag === "Morgen";
-    if (t.jeden) return nah ? `${tag} und jeden ${escapeHtml(t.jeden)}` : `Jeden ${escapeHtml(t.jeden)}`;
+    if (t.jeden) {
+      const regel = escapeHtml(t.jeden) + "s"; // "Samstags" – bewusst keine Zusage für jeden einzelnen Tag
+      return nah ? `${tag} und ${regel.toLowerCase()}` : regel;
+    }
     if (nah || !mitDatum) return tag;
     const [, m, d] = t.datum.split("-").map(Number);
     return `${tag}, ${d}. ${MONATE[m - 1]}`;
@@ -351,7 +372,7 @@ function initTermine() {
     news.hidden = false;
   }
 
-  list.innerHTML = naechste.map((t) => {
+  list.innerHTML = pauseKarte + naechste.map((t) => {
     const [, m, d] = t.datum.split("-").map(Number);
     const ortText = [t.ort, t.stadt].filter(Boolean).join(", ");
     const karte = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ortText);
@@ -373,7 +394,7 @@ function initTermine() {
   const events = kommend.map((t) => ({
     "@type": "Event",
     name: `MOINA – ${t.titel}`,
-    description: "Frische Crêpes, Churros oder Mutzen, Kaffee und Kaltgetränke aus dem MOINA-Verkaufsanhänger.",
+    description: "Frische Crêpes und Churros, Kaffee und Kakao aus dem MOINA-Verkaufsanhänger.",
     startDate: isoKiel(t.datum, t.von),
     endDate: isoKiel(t.datum, t.bis),
     eventStatus: "https://schema.org/EventScheduled",
@@ -385,7 +406,7 @@ function initTermine() {
       address: { "@type": "PostalAddress", addressLocality: t.stadt, addressCountry: "DE" }
     },
     organizer: { "@id": BUSINESS_ID },
-    image: [SITE_URL + "assets/img/anhaenger-beschriftet.jpg"],
+    image: [SITE_URL + "assets/img/anhaenger-schraeg.jpg"],
     url: SITE_URL + "#termine"
   }));
 

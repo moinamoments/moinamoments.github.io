@@ -341,9 +341,10 @@ h2.title { font-size: clamp(2.1rem, 5.2vw, 3.4rem); }
   pointer-events: none; transition: border-color .3s;
 }
 .gallery button:hover::after { border-color: var(--gold); }
-/* Erstes Bild groß (2x2), die übrigen als quadratische Kacheln daneben.
-   Bei fünf Bildern ergibt das einen geschlossenen Block. Optional kann eine
-   Kachel mit class="is-wide" zwei Spalten breit werden (Querformat 2:1). */
+/* Erstes Bild groß (2x2), daneben die übrigen Kacheln. Bei drei Bildern
+   bekommen die zwei kleinen class="is-wide" (zwei Spalten, Querformat 2:1),
+   dann füllen sie rechts beide Reihen. Bei fünf Bildern: vier quadratische
+   Kacheln ohne is-wide ergeben ebenfalls einen geschlossenen Block. */
 .gallery button:first-child { grid-column: span 2; grid-row: span 2; }
 .gallery button.is-wide { grid-column: span 2; }
 .gallery button.is-wide img { aspect-ratio: 2 / 1; }
