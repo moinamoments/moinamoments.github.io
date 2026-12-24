@@ -26,7 +26,6 @@ assets/js/menu-data.js  ► SPEISEKARTE – hier die Menüitems pflegen
 assets/js/termine-data.js ► TERMINE – hier Markt- und Festtermine eintragen
 assets/js/main.js       Navigation, Galerie, Karte, Termine, strukturierte Daten
 assets/img/           Web-optimierte Bilder
-quellbilder/          Original-Fotos (für die Website nicht nötig)
 .nojekyll             Nötig, damit GitHub Pages die Dateien 1:1 ausliefert
 ```
 
@@ -267,6 +266,6 @@ Prüfen lässt sich das Ergebnis mit dem
 
 ## Bilder
 
-Die Fotos aus `quellbilder/` wurden zugeschnitten und komprimiert nach `assets/img/`
-gelegt (das Logo z. B. von 11,5 MB auf 49 KB). Neue Bilder bitte ebenfalls verkleinern –
+Die Original-Fotos liegen nicht im Repo (öffentlich!), sondern außerhalb. Neue Bilder
+vor dem Einchecken verkleinern und Metadaten (EXIF/GPS) entfernen –
 Breite maximal ca. 1800 px, JPEG-Qualität ~82.
